@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOOR OPTIMIZE – SALES TRACKER</title>
+<style>
+:root{--red:#e50914;--bg:#090909;--panel:#151515;--muted:#aaa;--white:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--white);font-family:Arial,sans-serif;padding:18px}
+.wrap{max-width:720px;margin:auto}
+header{text-align:center;padding:18px 10px 22px}
+.logo{font-size:13px;letter-spacing:4px;color:var(--red);font-weight:bold}
+h1{font-size:27px;margin:8px 0 5px}
+.sub{color:var(--muted);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.card{background:var(--panel);border:1px solid #292929;border-radius:14px;padding:15px 12px}
+.card small{display:block;color:var(--muted);font-size:11px;margin-bottom:9px}
+.card strong{font-size:19px;overflow-wrap:anywhere}
+.red{color:var(--red)}
+.panel{background:var(--panel);border:1px solid #292929;border-radius:14px;padding:16px;margin:12px 0}
+h2{font-size:16px;margin:0 0 14px}
+label{display:block;color:var(--muted);font-size:12px;margin:10px 0 6px}
+input{width:100%;padding:14px;border-radius:9px;border:1px solid #3a3a3a;background:#090909;color:white;font-size:16px;outline:none}
+input:focus{border-color:var(--red)}
+button{border:0;border-radius:9px;padding:13px 16px;font-weight:bold;cursor:pointer}
+.add{width:100%;background:var(--red);color:white;margin-top:12px}
+.secondary{background:#292929;color:white}
+.delete{background:#351316;color:#ff7278;padding:8px 10px;font-size:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sale{border-top:1px solid #303030;padding:12px 0;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.sale:first-of-type{border-top:0}
+.sale-info{min-width:0}
+.sale-info b{display:block}
+.sale-info small{color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:22px 5px;font-size:13px}
+.footer{text-align:center;color:#777;font-size:11px;padding:16px}
+@media(max-width:520px){.stats{grid-template-columns:1fr 1fr}.stats .card:last-child{grid-column:1/-1}.card strong{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo">NOOR OPTIMIZE</div>
+  <h1>SALES TRACKER</h1>
+  <div class="sub">Track your sales • Monthly & lifetime earnings</div>
+</header>
+
+<section class="stats">
+  <div class="card"><small>THIS MONTH'S EARNINGS</small><strong id="monthly">Rs. 0</strong></div>
+  <div class="card"><small>TOTAL EARNINGS</small><strong id="total">Rs. 0</strong></div>
+  <div class="card"><small>TOTAL SALES</small><strong id="count">0</strong></div>
+</section>
+
+<section class="panel">
+  <h2>＋ ADD NEW SALE</h2>
+  <label for="price">Sale price (LKR)</label>
+  <input id="price" type="number" min="1" step="1" inputmode="numeric" placeholder="Enter sale amount (e.g. 1500)">
+  <button class="add" id="addBtn">SAVE SALE</button>
+</section>
+
+<section class="panel">
+  <div class="row">
+    <h2 style="margin:0">SALES HISTORY</h2>
+    <button class="secondary" id="clearBtn" type="button">Clear all</button>
+  </div>
+  <div id="sales"><div class="empty">No sales added yet.</div></div>
+</section>
+<div class="footer">NOOR OPTIMIZE • Your sales are saved in this browser on this device.</div>
+</div>
+<script>
+const KEY='noor_sales_tracker_v1';
+let sales=[];
+try{sales=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(sales))sales=[];}catch(e){sales=[];}
+const money=n=>'Rs. '+Number(n||0).toLocaleString('en-LK');
+function persist(){localStorage.setItem(KEY,JSON.stringify(sales));render();}
+function render(){
+ const now=new Date(), month=now.getMonth(), year=now.getFullYear();
+ const monthly=sales.filter(s=>{const d=new Date(s.date);return d.getMonth()===month&&d.getFullYear()===year;}).reduce((a,s)=>a+Number(s.price),0);
+ const total=sales.reduce((a,s)=>a+Number(s.price),0);
+ document.getElementById('monthly').textContent=money(monthly);
+ document.getElementById('total').textContent=money(total);
+ document.getElementById('count').textContent=sales.length.toLocaleString();
+ const box=document.getElementById('sales');
+ if(!sales.length){box.innerHTML='<div class="empty">No sales added yet.</div>';return;}
+ box.innerHTML='';
+ [...sales].reverse().forEach(s=>{
+  const item=document.createElement('div');item.className='sale';
+  const info=document.createElement('div');info.className='sale-info';
+  const amount=document.createElement('b');amount.textContent=money(s.price);
+  const date=document.createElement('small');date.textContent=new Date(s.date).toLocaleString();
+  info.append(amount,date);
+  const del=document.createElement('button');del.className='delete';del.textContent='Delete';
+  del.onclick=()=>{if(confirm('Delete this sale?')){sales=sales.filter(x=>x.id!==s.id);persist();}};
+  item.append(info,del);box.append(item);
+ });
+}
+document.getElementById('addBtn').addEventListener('click',()=>{
+ const input=document.getElementById('price'), price=Number(input.value);
+ if(!Number.isFinite(price)||price<=0){alert('Please enter a valid sale price.');input.focus();return;}
+ sales.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2),price:Math.round(price),date:new Date().toISOString()});
+ input.value='';persist();input.focus();
+});
+document.getElementById('price').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('addBtn').click();});
+document.getElementById('clearBtn').addEventListener('click',()=>{
+ if(sales.length&&confirm('Delete all sales history? This cannot be undone.')){sales=[];persist();}
+});
+render();
+</script>
+</body>
+</html>
